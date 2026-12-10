@@ -1,0 +1,77 @@
+Product name  ->  file name to use (jpg)
+Rice 1kg  ->  rice-1kg.jpg
+Sugar 1kg  ->  sugar-1kg.jpg
+Toor Dal 1kg  ->  toor-dal-1kg.jpg
+Moong Dal 1kg  ->  moong-dal-1kg.jpg
+Wheat Atta 5kg  ->  wheat-atta-5kg.jpg
+Sunflower Oil 1L  ->  sunflower-oil-1l.jpg
+Salt 1kg  ->  salt-1kg.jpg
+Tea 250g  ->  tea-250g.jpg
+Marie Biscuits  ->  marie-biscuits.jpg
+Namkeen Mixture 200g  ->  namkeen-mixture-200g.jpg
+Pencil  ->  pencil.jpg
+Blue Ball Pen  ->  blue-ball-pen.jpg
+Notebook  ->  notebook.jpg
+School Bag  ->  school-bag.jpg
+A4 Register  ->  a4-register.jpg
+Eraser  ->  eraser.jpg
+Geometry Box  ->  geometry-box.jpg
+Document File  ->  document-file.jpg
+Detergent 1kg  ->  detergent-1kg.jpg
+Floor Cleaner 1L  ->  floor-cleaner-1l.jpg
+Dishwash Bar  ->  dishwash-bar.jpg
+Phenyl 1L  ->  phenyl-1l.jpg
+Broom  ->  broom.jpg
+Mop Refill  ->  mop-refill.jpg
+Scrubber Pack  ->  scrubber-pack.jpg
+Garbage Bags  ->  garbage-bags.jpg
+Gift Wrapping Paper  ->  gift-wrapping-paper.jpg
+Ribbon Roll  ->  ribbon-roll.jpg
+Gift Carry Bag  ->  gift-carry-bag.jpg
+Decorative Paper  ->  decorative-paper.jpg
+Wedding Gift Box  ->  wedding-gift-box.jpg
+Packing Tape  ->  packing-tape.jpg
+Clay Diya Set  ->  clay-diya-set.jpg
+Rangoli Colours  ->  rangoli-colours.jpg
+LED String Lights  ->  led-string-lights.jpg
+Pooja Cotton Wicks  ->  pooja-cotton-wicks.jpg
+Door Toran  ->  door-toran.jpg
+Pooja Thali  ->  pooja-thali.jpg
+Tailoring Thread  ->  tailoring-thread.jpg
+Sewing Buttons  ->  sewing-buttons.jpg
+Black Sewing Thread  ->  black-sewing-thread.jpg
+White Sewing Thread  ->  white-sewing-thread.jpg
+Red Sewing Thread  ->  red-sewing-thread.jpg
+Blue Sewing Thread  ->  blue-sewing-thread.jpg
+Green Sewing Thread  ->  green-sewing-thread.jpg
+Yellow Sewing Thread  ->  yellow-sewing-thread.jpg
+Pink Sewing Thread  ->  pink-sewing-thread.jpg
+Multicolor Thread Set  ->  multicolor-thread-set.jpg
+Cotton Astar / Lining  ->  cotton-astar-lining.jpg
+Polyester Astar / Lining  ->  polyester-astar-lining.jpg
+Black Lining Fabric  ->  black-lining-fabric.jpg
+White Lining Fabric  ->  white-lining-fabric.jpg
+Shirt Buttons Pack  ->  shirt-buttons-pack.jpg
+Blouse Buttons Pack  ->  blouse-buttons-pack.jpg
+Decorative Buttons  ->  decorative-buttons.jpg
+Hook Buttons Pack  ->  hook-buttons-pack.jpg
+Cotton Lace  ->  cotton-lace.jpg
+Golden Decorative Lace  ->  golden-decorative-lace.jpg
+Saree Border  ->  saree-border.jpg
+Blouse Hooks Pack  ->  blouse-hooks-pack.jpg
+Eye Hooks Pack  ->  eye-hooks-pack.jpg
+Snap Buttons Pack  ->  snap-buttons-pack.jpg
+Elastic 1 Metre  ->  elastic-1-metre.jpg
+Zipper 6 inch  ->  zipper-6-inch.jpg
+Zipper 6 inch Red  ->  zipper-6-inch-red.jpg
+Zipper 9 inch Blue  ->  zipper-9-inch-blue.jpg
+Zipper 9 inch Black  ->  zipper-9-inch-black.jpg
+Zipper 12 inch  ->  zipper-12-inch.jpg
+Zipper 12 inch Red  ->  zipper-12-inch-red.jpg
+Zipper 18 inch  ->  zipper-18-inch.jpg
+Zipper 18 inch Black  ->  zipper-18-inch-black.jpg
+Hand Sewing Needles  ->  hand-sewing-needles.jpg
+Measuring Tape  ->  measuring-tape.jpg
+Tailoring Scissors  ->  tailoring-scissors.jpg
+Tailors Chalk  ->  tailors-chalk.jpg
+Interlining Fabric  ->  interlining-fabric.jpg
