@@ -112,8 +112,8 @@ async function otpCheck(cfg, db, purpose, email, code) {
 
 /* ---------- login tokens ---------- */
 const signKey = cfg => crypto.createHash('sha256').update('phd|' + cfg.password + '|' + cfg.token).digest();
-function makeToken(cfg, role, id) {
-  const body = Buffer.from(JSON.stringify({ r: role, id, exp: Date.now() + 30 * 864e5 })).toString('base64url');
+function makeToken(cfg, role, id, v) {
+  const body = Buffer.from(JSON.stringify({ r: role, id, v: v === undefined ? undefined : String(v), exp: Date.now() + 30 * 864e5 })).toString('base64url');
   return body + '.' + crypto.createHmac('sha256', signKey(cfg)).update(body).digest('base64url');
 }
 function readToken(cfg, token) {
@@ -123,6 +123,13 @@ function readToken(cfg, token) {
   if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
   const p = JSON.parse(Buffer.from(body, 'base64url').toString());
   return p.exp > Date.now() ? p : null;
+}
+
+// a customer's old sessions stop working once their PIN was reset with an email OTP
+async function sessionOk(db, who) {
+  if (who.r !== 'customer') return true;
+  const u = await hget(db, 'phd:users', who.id);
+  return !!u && String(u.pinResetAt || 0) === String(who.v === undefined ? 0 : who.v);
 }
 
 // same algorithm as the app (hashMpin)
@@ -185,7 +192,7 @@ async function denied(db, who, op, old, next, ctx) {
     return 'Not allowed';
   }
   if (who.r === 'customer') {
-    if (c === 'users') return op.id === who.id && old && !touched(['mobile', 'email', 'isBlocked', 'referralRewardsEarned']) ? null : 'Not allowed';
+    if (c === 'users') return op.id === who.id && old && !touched(['mobile', 'email', 'isBlocked', 'pinResetAt', 'referralRewardsEarned']) ? null : 'Not allowed';
     if (c === 'orders') {
       if (!old) {
         if (next.customerId !== who.id || next.riderId || !['PLACED', 'PAYMENT_PENDING'].includes(next.status)) return 'Invalid order';
@@ -334,7 +341,7 @@ async function handle(cfg, db, body, ip) {
     if (u && u.mustResetMPIN) return [401, { error: 'Use Forgot PIN to set a new PIN.' }];
     if (!u || !pinMatches(body.pin, u)) return [401, { error: (rider ? 'Mobile number' : 'Mobile number / email') + ' or PIN is incorrect.' }];
     await db('DEL', 'phd:rl:' + mobile);
-    return [200, { token: makeToken(cfg, rider ? 'rider' : 'customer', u.id), id: u.id }];
+    return [200, { token: makeToken(cfg, rider ? 'rider' : 'customer', u.id, rider ? undefined : (u.pinResetAt || 0)), id: u.id }];
   }
 
   if (action === 'check') {
@@ -391,7 +398,7 @@ async function handle(cfg, db, body, ip) {
     delete clean.membership; delete clean.membershipRequest; delete clean.membershipHistory;
     await db('HSET', 'phd:users', u.id, JSON.stringify(clean));
     await db('INCR', 'phd:seq');
-    return [200, { token: makeToken(cfg, 'customer', u.id), id: u.id }];
+    return [200, { token: makeToken(cfg, 'customer', u.id, 0), id: u.id }];
   }
 
   if (action === 'resetPin') {
@@ -407,7 +414,7 @@ async function handle(cfg, db, body, ip) {
       const bad = await otpCheck(cfg, db, 'reset', email, body.otp);
       if (bad) return [400, { error: bad }];
     } else if (!u.mustResetMPIN) return [403, { error: 'Verify the OTP sent to your email first.' }];
-    Object.assign(u, { mpinSalt: p.salt, mpinHash: p.hash, mpinIterations: p.iterations, mpinAlgorithm: p.algorithm, mustResetMPIN: false, failedAttempts: 0, lockedUntil: null });
+    Object.assign(u, { mpinSalt: p.salt, mpinHash: p.hash, mpinIterations: p.iterations, mpinAlgorithm: p.algorithm, mustResetMPIN: false, failedAttempts: 0, lockedUntil: null, pinResetAt: Date.now() });
     await db('HSET', 'phd:users', u.id, JSON.stringify(u));
     await db('INCR', 'phd:seq');
     await db('DEL', 'phd:rl:' + (ident.includes('@') ? emailOf(ident) : mobileOf(ident)));
@@ -422,9 +429,11 @@ async function handle(cfg, db, body, ip) {
     }
     const since = Math.max(0, Number(body.since) || 0);
     const ops = Array.isArray(body.ops) ? body.ops : [];
+    if (ops.length && !(await sessionOk(db, who))) return [401, { error: 'Your PIN was changed. Please log in again.' }];
     const rejected = ops.length ? await apply(db, who, ops) : [];
     const seq = Number(await db('GET', 'phd:seq')) || 0;
     if (seq === since && !ops.length && !body.full) return [200, { seq, same: true }];
+    if (!ops.length && !(await sessionOk(db, who))) return [401, { error: 'Your PIN was changed. Please log in again.' }];
     const catalog = await catalogSince(db, who, seq < since ? 0 : since);
     // send back the server copy of rejected catalog records so the app can undo them
     for (const r of rejected.filter(r => CATALOG.includes(r.c))) {
