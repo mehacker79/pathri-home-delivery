@@ -68,7 +68,12 @@ async function sendMail(cfg, to, subject, html) {
     headers: { 'api-key': cfg.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender: { email: cfg.sender, name: cfg.senderName }, to: [{ email: to }], subject, htmlContent: html })
   });
-  if (!r.ok) throw Object.assign(new Error('Could not send the email. Please try again in a minute.'), { code: 502 });
+  if (!r.ok) {
+    let why = '';
+    try { why = (await r.text()).slice(0, 300); } catch (_) {}
+    console.error('Brevo send failed', r.status, why);
+    throw Object.assign(new Error('Could not send the email (code ' + r.status + '). Please try again in a minute.'), { code: 502 });
+  }
 }
 const otpHash = (cfg, purpose, email, code) => crypto.createHmac('sha256', signKey(cfg)).update('otp|' + purpose + '|' + email + '|' + code).digest('hex');
 
