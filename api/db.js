@@ -176,7 +176,9 @@ async function denied(db, who, op, old, next, ctx) {
       if (!openFor(old, who.id)) return 'Another rider already took this order.';
       const ch = keys.filter(k => JSON.stringify(old[k]) !== JSON.stringify(next[k]));
       if (ch.includes('riderId')) { // accepting
-        const okKeys = ['riderId', 'riderName', 'riderStatus', 'status', 'claimedAt'];
+        if (old.shopApproval && old.shopApproval.status !== 'APPROVED' && old.shopApproval.status !== 'NOT_REQUIRED') return 'Shop is not approved yet';
+        const okKeys = ['riderId', 'riderName', 'riderStatus', 'status', 'claimedAt', 'itemApproval'];
+        if (ch.includes('itemApproval')) { const ia = next.itemApproval || {}; if (!old.itemApproval || old.itemApproval.status !== 'PENDING' || ia.status !== 'APPROVED' || ia.byId !== who.id || Object.keys(ia).some(k => !['status', 'by', 'byId', 'at'].includes(k))) return 'Not allowed'; }
         const statusOk = !ch.includes('status') || (old.status === 'PLACED' && next.status === 'CONFIRMED');
         return next.riderId === who.id && ch.every(k => okKeys.includes(k)) && statusOk ? null : 'Not allowed';
       }
@@ -196,6 +198,10 @@ async function denied(db, who, op, old, next, ctx) {
     if (c === 'orders') {
       if (!old) {
         if (next.customerId !== who.id || next.riderId || !['PLACED', 'PAYMENT_PENDING'].includes(next.status)) return 'Invalid order';
+        const sa = next.shopApproval && next.shopApproval.status, ia = next.itemApproval && next.itemApproval.status;
+        if (next.shopSelectionMode === 'known-shop' && sa !== 'PENDING') return 'Shop needs approval';
+        if (sa && !['PENDING', 'NOT_REQUIRED'].includes(sa)) return 'Invalid order';
+        if (ia && !['PENDING', 'NOT_REQUIRED'].includes(ia)) return 'Invalid order';
         if (next.freeCode) {
           const used = Object.values(await hgetall(db, 'phd:orders')).some(o => o.freeCode === next.freeCode && o.status !== 'CANCELLED');
           if (used) return 'This code is already used';
@@ -203,7 +209,7 @@ async function denied(db, who, op, old, next, ctx) {
         return null;
       }
       if (old.customerId !== who.id) return 'Not your order';
-      if (touched(['customerId', 'riderId', 'riderName', 'items', 'total'])) return 'Not allowed';
+      if (touched(['customerId', 'riderId', 'riderName', 'items', 'total', 'shopApproval', 'itemApproval', 'fees', 'shop', 'shopSelectionMode'])) return 'Not allowed';
       if (touched(['status']) && (next.status !== 'CANCELLED' || CLOSED.includes(old.status))) return 'Order can no longer be changed';
       return null;
     }
