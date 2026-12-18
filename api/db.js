@@ -79,6 +79,7 @@ const otpHash = (cfg, purpose, email, code) => crypto.createHmac('sha256', signK
 
 async function otpSend(cfg, db, purpose, email, ip) {
   if (await tooMany(db, 'otpip:' + ip, 30)) return [429, { error: 'Too many attempts. Try again later.' }];
+  if (await db('GET', 'phd:otplock:' + purpose + ':' + email)) return [429, { error: otpLockedMsg(await db('TTL', 'phd:otplock:' + purpose + ':' + email)) }];
   if (await tooMany(db, 'otpem:' + email, 6)) return [429, { error: 'Too many OTP requests. Try again after 15 minutes.' }];
   if (!Number(await db('SETNX', 'phd:otpcd:' + email, '1'))) return [429, { error: 'Please wait a minute before asking for another OTP.' }];
   await db('EXPIRE', 'phd:otpcd:' + email, 45);
@@ -93,18 +94,22 @@ async function otpSend(cfg, db, purpose, email, ip) {
   await db('SET', 'phd:otp:' + purpose + ':' + email, JSON.stringify({ h: otpHash(cfg, purpose, email, code), tries: 0 }), 'EX', '600');
   return [200, { sent: true, to: maskEmail(email) }];
 }
+function otpLockedMsg(ttl) { const m = Math.max(1, Math.ceil(Number(ttl) / 60)); return 'Too many wrong OTP attempts. Try again after ' + m + ' minute' + (m > 1 ? 's' : '') + '.'; }
 // null when the code is right (and used up), otherwise the message to show
 async function otpCheck(cfg, db, purpose, email, code) {
   const key = 'phd:otp:' + purpose + ':' + email;
+  const lockKey = 'phd:otplock:' + purpose + ':' + email;
+  if (await db('GET', lockKey)) return otpLockedMsg(await db('TTL', lockKey));
   const raw = await db('GET', key);
   if (!raw) return 'OTP expired or not requested. Please request a new OTP.';
   const d = JSON.parse(raw);
-  if (d.tries >= 5) { await db('DEL', key); return 'Too many wrong attempts. Please request a new OTP.'; }
+  if (d.tries >= 5) { await db('DEL', key); await db('SET', lockKey, '1', 'EX', 900); return otpLockedMsg(900); }
   const a = Buffer.from(otpHash(cfg, purpose, email, String(code || '').trim())), b = Buffer.from(d.h);
   if (!crypto.timingSafeEqual(a, b)) {
     d.tries++;
+    if (d.tries >= 5) { await db('DEL', key); await db('SET', lockKey, '1', 'EX', 900); return 'Too many wrong OTP attempts. Locked for 15 minutes.'; }
     await db('SET', key, JSON.stringify(d), 'KEEPTTL');
-    return 'OTP is incorrect.';
+    return 'OTP is incorrect. ' + (5 - d.tries) + ' attempt' + (5 - d.tries > 1 ? 's' : '') + ' left.';
   }
   await db('DEL', key);
   return null;
@@ -345,7 +350,18 @@ async function handle(cfg, db, body, ip) {
     else u = await findUser(db, ident);
     if (rider && u && u.isActive === false) return [401, { error: 'This rider account is disabled. Ask Admin to enable it.' }];
     if (u && u.mustResetMPIN) return [401, { error: 'Use Forgot PIN to set a new PIN.' }];
-    if (!u || !pinMatches(body.pin, u)) return [401, { error: (rider ? 'Mobile number' : 'Mobile number / email') + ' or PIN is incorrect.' }];
+    const lk = 'phd:lk:' + (rider ? 'r:' : 'c:') + mobile;
+    if (Number(await db('GET', lk) || 0) >= 5) {
+      const mins = Math.max(1, Math.ceil(Number(await db('TTL', lk)) / 60));
+      return [429, { error: 'Too many wrong PIN attempts. Locked for ' + mins + ' more minute' + (mins > 1 ? 's' : '') + '. Use Forgot PIN to reset it.', locked: true }];
+    }
+    if (!u || !pinMatches(body.pin, u)) {
+      const n = Number(await db('INCR', lk));
+      if (n === 1) await db('EXPIRE', lk, 900);
+      if (n >= 5) { await db('EXPIRE', lk, 900); return [429, { error: 'Too many wrong PIN attempts. Locked for 15 minutes. Use Forgot PIN to reset it.', locked: true, justLocked: true }]; }
+      return [401, { error: (rider ? 'Mobile number' : 'Mobile number / email') + ' or PIN is incorrect. ' + (5 - n) + ' attempt' + (5 - n > 1 ? 's' : '') + ' left.' }];
+    }
+    await db('DEL', lk);
     await db('DEL', 'phd:rl:' + mobile);
     return [200, { token: makeToken(cfg, rider ? 'rider' : 'customer', u.id, rider ? undefined : (u.pinResetAt || 0)), id: u.id }];
   }
@@ -420,6 +436,7 @@ async function handle(cfg, db, body, ip) {
       const bad = await otpCheck(cfg, db, 'reset', email, body.otp);
       if (bad) return [400, { error: bad }];
     } else if (!u.mustResetMPIN) return [403, { error: 'Verify the OTP sent to your email first.' }];
+    await db('DEL', 'phd:lk:c:' + mobileOf(u.mobile));
     Object.assign(u, { mpinSalt: p.salt, mpinHash: p.hash, mpinIterations: p.iterations, mpinAlgorithm: p.algorithm, mustResetMPIN: false, failedAttempts: 0, lockedUntil: null, pinResetAt: Date.now() });
     await db('HSET', 'phd:users', u.id, JSON.stringify(u));
     await db('INCR', 'phd:seq');
