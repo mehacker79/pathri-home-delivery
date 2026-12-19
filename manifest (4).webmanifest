@@ -1,0 +1,16 @@
+{
+ "name": "Pathri Home Delivery",
+ "short_name": "Pathri",
+ "description": "Home delivery from nearby shops in Pathri",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0f6b35",
+ "theme_color": "#f6b11b",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
